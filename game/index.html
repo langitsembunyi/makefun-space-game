@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOVA DRIFT — Artifact Run</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#04060f; font-family:"Segoe UI", system-ui, sans-serif; color:#dbe7ff; }
+  #game { display:block; width:100%; height:100%; cursor:crosshair; }
+  .overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:radial-gradient(ellipse at center, rgba(6,10,28,.55), rgba(2,3,10,.88)); z-index:10; }
+  .hidden { display:none !important; }
+  h1.logo { font-size:64px; letter-spacing:14px; font-weight:800; color:#eaf2ff; text-shadow:0 0 24px #4da3ff, 0 0 60px #2563eb; }
+  .tag { margin-top:6px; font-size:15px; letter-spacing:4px; color:#8fb8ff; text-transform:uppercase; }
+  .mission { margin-top:22px; font-size:16px; color:#c7d8f5; max-width:560px; line-height:1.5; }
+  .controls { margin-top:16px; font-size:13px; color:#7d93bd; letter-spacing:.5px; }
+  .controls b { color:#bcd4ff; }
+  button.btn { margin-top:26px; padding:13px 44px; font-size:17px; font-weight:700; letter-spacing:2px; color:#04101f; background:linear-gradient(180deg,#7cc4ff,#3b82f6); border:none; border-radius:8px; cursor:pointer; box-shadow:0 0 22px rgba(59,130,246,.55); }
+  button.btn:hover { filter:brightness(1.15); }
+  button.btn.secondary { background:linear-gradient(180deg,#334155,#1e293b); color:#dbe7ff; box-shadow:none; border:1px solid #475569; }
+  .endtitle { font-size:46px; letter-spacing:8px; font-weight:800; }
+  .win { color:#a7f3c9; text-shadow:0 0 24px #22c55e; }
+  .lose { color:#fca5a5; text-shadow:0 0 24px #ef4444; }
+  .stats { margin-top:18px; font-size:16px; line-height:1.9; color:#c7d8f5; }
+  .stats b { color:#fff; }
+  #landpanel { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:520px; max-width:92vw; background:rgba(8,14,32,.96); border:1px solid #2b4a7f; border-radius:14px; padding:22px 26px; z-index:20; box-shadow:0 0 40px rgba(37,99,235,.35); }
+  #landpanel h2 { font-size:24px; letter-spacing:3px; color:#eaf2ff; }
+  #landpanel .sub { font-size:13px; color:#8fb8ff; margin-top:2px; letter-spacing:1px; }
+  #landpanel .row { display:flex; justify-content:space-between; align-items:center; margin-top:12px; font-size:14px; }
+  #landpanel .row .lbl { color:#c7d8f5; }
+  #landpanel .row .cost { color:#fbbf24; font-weight:700; }
+  #landpanel button { padding:7px 16px; font-size:13px; font-weight:700; border-radius:6px; border:1px solid #3b82f6; background:#12315e; color:#dbe7ff; cursor:pointer; min-width:118px; }
+  #landpanel button:hover:not(:disabled) { background:#1d4e96; }
+  #landpanel button:disabled { opacity:.38; cursor:default; }
+  #landpanel .sect { margin-top:18px; font-size:12px; letter-spacing:3px; color:#7d93bd; border-top:1px solid #1e3357; padding-top:12px; }
+  #landpanel .takeoff { width:100%; margin-top:20px; padding:12px; font-size:15px; background:linear-gradient(180deg,#7cc4ff,#3b82f6); color:#04101f; border:none; }
+  #toast { position:absolute; left:50%; bottom:110px; transform:translateX(-50%); font-size:16px; font-weight:700; letter-spacing:1px; color:#fef3c7; text-shadow:0 0 12px rgba(0,0,0,.8); z-index:15; pointer-events:none; opacity:0; transition:opacity .3s; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="title" class="overlay">
+  <h1 class="logo">NOVA DRIFT</h1>
+  <div class="tag">Artifact Run</div>
+  <p class="mission">Recover the 5 lost artifacts from the outer planets.<br>Return them to the home beacon. Watch your hull.</p>
+  <div class="controls"><b>WASD / Arrows</b> fly &nbsp;·&nbsp; <b>Mouse</b> aim &nbsp;·&nbsp; <b>Click / Space</b> fire &nbsp;·&nbsp; <b>E</b> land &nbsp;·&nbsp; <b>P</b> pause &nbsp;·&nbsp; <b>M</b> mute &nbsp;·&nbsp; Fly close to scan a planet</div>
+  <button class="btn" id="startBtn">LAUNCH</button>
+</div>
+
+<div id="end" class="overlay hidden">
+  <div class="endtitle" id="endTitle">MISSION COMPLETE</div>
+  <div class="stats" id="endStats"></div>
+  <button class="btn" id="againBtn">FLY AGAIN</button>
+</div>
+
+<div id="paused" class="overlay hidden">
+  <div class="endtitle" style="color:#eaf2ff">PAUSED</div>
+  <button class="btn" id="resumeBtn">RESUME</button>
+  <button class="btn secondary" id="restartBtn">RESTART</button>
+</div>
+
+<div id="landpanel" class="hidden">
+  <h2 id="lpName">PLANET</h2>
+  <div class="sub" id="lpSub"></div>
+  <div class="row"><span class="lbl" id="lpArtifact">Artifact</span><button id="lpCollect">COLLECT</button></div>
+  <div class="row"><span class="lbl" id="lpMineLbl">Mine ore</span><button id="lpMine">MINE</button></div>
+  <div class="row"><span class="lbl" id="lpRepairLbl">Repair hull</span><button id="lpRepair">REPAIR</button></div>
+  <div class="row"><span class="lbl">Refuel</span><span class="cost">FREE</span></div>
+  <div class="sect">UPGRADES</div>
+  <div id="lpUpgrades"></div>
+  <button class="takeoff" id="lpTakeoff">TAKE OFF [E]</button>
+</div>
+
+<div id="toast"></div>
+
+<script src="./js/logic.js"></script>
+<script src="./js/audio.js"></script>
+<script src="./js/world.js"></script>
+<script src="./js/update.js"></script>
+<script src="./js/landing.js"></script>
+<script src="./js/render.js"></script>
+<script src="./js/main.js"></script>
+</body>
+</html>
