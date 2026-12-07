@@ -32,13 +32,17 @@ function update(dt) {
   if (keys["KeyW"] || keys["ArrowUp"]) ty -= 1;
   if (keys["KeyS"] || keys["ArrowDown"]) ty += 1;
   var thrusting = (tx !== 0 || ty !== 0);
+  ship.thrusting = thrusting;
   if (thrusting) {
     var len = Math.hypot(tx, ty); tx /= len; ty /= len;
+    ship.thrustAng = Math.atan2(ty, tx);
     var power = thrustPower(upgrades.engine) * (ship.energy > 0 ? 1 : 0.25);
     ship.vx += tx * power * dt; ship.vy += ty * power * dt;
     if (ship.energy > 0) ship.energy = Math.max(0, ship.energy - 7 * dt);
     var back = Math.atan2(ty, tx) + Math.PI;
-    particles.push({ x: ship.x + Math.cos(back) * 14, y: ship.y + Math.sin(back) * 14, vx: Math.cos(back) * rand(60, 110) + ship.vx * 0.3, vy: Math.sin(back) * rand(60, 110) + ship.vy * 0.3, life: rand(0.2, 0.45), maxLife: 0.45, color: Math.random() < 0.5 ? "#7cc4ff" : "#fbbf24", size: rand(2, 4) });
+    for (var ep = 0; ep < 2; ep++) {
+      particles.push({ x: ship.x + Math.cos(back) * 16 + rand(-3, 3), y: ship.y + Math.sin(back) * 16 + rand(-3, 3), vx: Math.cos(back) * rand(90, 170) + ship.vx * 0.3, vy: Math.sin(back) * rand(90, 170) + ship.vy * 0.3, life: rand(0.25, 0.6), maxLife: 0.6, color: Math.random() < 0.55 ? "#7cc4ff" : (Math.random() < 0.5 ? "#e0f2fe" : "#fbbf24"), size: rand(2.5, 5) });
+    }
   } else if (ship.energy < 30) {
     ship.energy = Math.min(30, ship.energy + 2.5 * dt); // solar trickle
   }
@@ -55,7 +59,8 @@ function update(dt) {
   if ((mouse.down || keys["Space"]) && fireCd <= 0 && ship.energy >= 1.5) {
     fireCd = fireInterval(upgrades.cannon);
     ship.energy -= 1.5;
-    bullets.push({ x: ship.x + Math.cos(ship.angle) * 18, y: ship.y + Math.sin(ship.angle) * 18, vx: Math.cos(ship.angle) * 620 + ship.vx * 0.4, vy: Math.sin(ship.angle) * 620 + ship.vy * 0.4, life: 1.1 });
+    muzzleT = 0.07;
+    bullets.push({ x: ship.x + Math.cos(ship.angle) * 26, y: ship.y + Math.sin(ship.angle) * 26, vx: Math.cos(ship.angle) * 620 + ship.vx * 0.4, vy: Math.sin(ship.angle) * 620 + ship.vy * 0.4, life: 1.1 });
     SFX.shoot();
   }
 
@@ -67,6 +72,7 @@ function update(dt) {
       var a = asteroids[i];
       if (circlesCollide(b.x, b.y, 3, a.x, a.y, a.r)) {
         a.hp -= cannonDamage(upgrades.cannon); SFX.hit();
+        spawnSparks(b.x, b.y, 7, "#ffe9b0", 260);
         spawnParticles(b.x, b.y, 4, "#d6c9a8", 90, 0.3, 2.5);
         if (a.hp <= 0) breakAsteroid(i);
         return false;
@@ -76,6 +82,7 @@ function update(dt) {
       var d = drones[j];
       if (circlesCollide(b.x, b.y, 3, d.x, d.y, d.r)) {
         d.hp -= cannonDamage(upgrades.cannon); SFX.hit();
+        spawnSparks(b.x, b.y, 9, "#fecdd3", 300);
         spawnParticles(b.x, b.y, 5, "#fda4af", 110, 0.3, 2.5);
         if (d.hp <= 0) destroyDrone(j);
         return false;
@@ -96,7 +103,7 @@ function update(dt) {
       a.hp -= 1;
     }
   });
-  asteroids = asteroids.filter(function (a) { if (a.hp <= 0) { dropOre(a.x, a.y, oreFromAsteroid(a.r, Math.random())); SFX.boom(); spawnParticles(a.x, a.y, 16, "#d6c9a8", 160, 0.6, 3.5); return false; } return true; });
+  asteroids = asteroids.filter(function (a) { if (a.hp <= 0) { dropOre(a.x, a.y, oreFromAsteroid(a.r, Math.random())); SFX.boom(); spawnParticles(a.x, a.y, 16, "#d6c9a8", 160, 0.6, 3.5); spawnSparks(a.x, a.y, 10, "#ffe9b0", 320); spawnRing(a.x, a.y, "rgba(214,201,168,.8)", a.r * 2.2, 0.45); return false; } return true; });
 
   // Drones
   drones.forEach(function (d) {
@@ -124,7 +131,7 @@ function update(dt) {
       if (d.hp <= 0) d.dead = true;
     }
   });
-  drones = drones.filter(function (d) { if (d.dead) { stats.dronesDestroyed++; logDiscovery("Drone destroyed"); dropOre(d.x, d.y, 3 + Math.floor(Math.random() * 4)); SFX.boom(); spawnParticles(d.x, d.y, 20, "#fda4af", 190, 0.7, 3.5); return false; } return true; });
+  drones = drones.filter(function (d) { if (d.dead) { stats.dronesDestroyed++; logDiscovery("Drone destroyed"); dropOre(d.x, d.y, 3 + Math.floor(Math.random() * 4)); SFX.boom(); spawnParticles(d.x, d.y, 24, "#fda4af", 200, 0.8, 3.5); spawnSparks(d.x, d.y, 14, "#fecdd3", 380); spawnRing(d.x, d.y, "rgba(251,113,133,.85)", 90, 0.5); return false; } return true; });
 
   // Enemy bullets
   enemyBullets = enemyBullets.filter(function (b) {
@@ -157,6 +164,8 @@ function update(dt) {
   planets.forEach(function (p) {
     if (!p.scanned && dist(ship.x, ship.y, p.x, p.y) < p.r + 460) {
       p.scanned = true;
+      scanFlashT = 0.9;
+      spawnRing(ship.x, ship.y, "rgba(125,211,252,.9)", p.r + 460, 0.9);
       logDiscovery("Scanned " + p.name + (p.hasArtifact ? " — artifact signal" : " — no artifact"));
       SFX.scan();
       toast(p.name + (p.hasArtifact ? ": artifact signal" : ": no artifact"));
@@ -168,6 +177,16 @@ function update(dt) {
     p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
     p.vx *= Math.pow(0.2, dt); p.vy *= Math.pow(0.2, dt);
     return p.life > 0;
+  });
+
+  // Visual timers and shockwave rings
+  sonarT += dt; if (sonarT > 2.6) sonarT -= 2.6;
+  if (muzzleT > 0) muzzleT -= dt;
+  if (scanFlashT > 0) scanFlashT -= dt;
+  rings = rings.filter(function (r) {
+    r.life -= dt;
+    r.r = r.maxR * (1 - Math.max(0, r.life) / r.maxLife);
+    return r.life > 0;
   });
 
   // Camera

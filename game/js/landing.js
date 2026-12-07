@@ -21,7 +21,7 @@ function closeLanding() {
 function refreshLanding() {
   var p = landedPlanet; if (!p) return;
   document.getElementById("lpName").textContent = p.name;
-  document.getElementById("lpSub").textContent = p.sub + " · Ore " + ship.ore + "/" + cargoCapacity(upgrades.cargo) + " · Hull " + Math.round(ship.hull) + "/" + maxHull(upgrades.hull);
+  document.getElementById("lpSub").textContent = p.sub + " · Ore " + ship.ore + "/" + cargoCapacity(upgrades.cargo) + " · Hull " + Math.round(ship.hull) + "/" + maxHull(upgrades.hull) + " · Artifacts " + ship.artifacts + "/" + TOTAL_ARTIFACTS;
   var artBtn = document.getElementById("lpCollect");
   document.getElementById("lpArtifact").textContent = p.hasArtifact ? "Artifact on surface" : "Artifact recovered";
   artBtn.disabled = !p.hasArtifact;
@@ -68,6 +68,8 @@ document.getElementById("lpCollect").onclick = function () {
   var p = landedPlanet; if (!p || !p.hasArtifact) return;
   p.hasArtifact = false; ship.artifacts++; stats.artifacts = ship.artifacts;
   SFX.artifact();
+  spawnRing(ship.x, ship.y, "rgba(251,191,36,.9)", 220, 0.9);
+  spawnParticles(ship.x, ship.y, 24, "#fbbf24", 150, 0.8, 3);
   logDiscovery("Artifact recovered — " + p.name);
   toast("Artifact recovered " + ship.artifacts + "/" + TOTAL_ARTIFACTS + (ship.artifacts >= TOTAL_ARTIFACTS ? " — return to beacon" : ""));
   refreshLanding();
