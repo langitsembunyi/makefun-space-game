@@ -1,5 +1,11 @@
 # NOVA DRIFT: Artifact Run
 
+[![make.fun](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+[![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/langitsembunyi/makefun-space-game/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+[![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/langitsembunyi/makefun-space-game/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+
+An entry for the [make.fun space exploration game bounty](https://make.fun/bounty/best-space-exploration-game-20261204-1200).
+
 A space exploration game for the browser. Fly a lone ship through a 6400×6400
 sector, scan five planets, land to recover their artifacts, mine ore, fight
 guardian drones, and bring all five artifacts home to the beacon.
